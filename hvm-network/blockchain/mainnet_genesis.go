@@ -187,6 +187,5 @@ func validAuthenticatedHistoricalGenesis(b *Block, authenticatedHash string) boo
 	return b != nil &&
 		authenticatedHash != "" &&
 		b.Index == 0 &&
-		b.EffectiveVersion() < BlockVersionV2 &&
 		strings.EqualFold(b.Hash, authenticatedHash)
 }
