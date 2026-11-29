@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
 
 from pathlib import Path
+import subprocess
 
 here = Path(__file__).resolve().parent
 g = (here / "run-production-release.sh").read_text()
+
+subprocess.run(
+    ["bash", "-n", str(here / "run-production-release.sh")],
+    check=True,
+)
+print("HB_R8U_PRODUCTION_ORCHESTRATOR_BASH_SYNTAX_OK")
 
 #
 # G5 production package / trust boundary.
