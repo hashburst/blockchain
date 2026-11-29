@@ -4,6 +4,7 @@ import (
     "crypto/sha256"
     "encoding/hex"
     "testing"
+	"time"
     )
 
 func historicalProductionBlockHashForTest(b *Block) string {
