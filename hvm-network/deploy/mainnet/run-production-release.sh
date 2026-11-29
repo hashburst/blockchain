@@ -366,7 +366,11 @@ wait_target_rejoin() {
     local attempt
     local installed_runtime
 
-    # Full production-ledger verification is part of candidate startup.\n    # Gate-1 measured 482 seconds for 2431 blocks on validator-01; allow\n    # a bounded 12-minute rejoin window while preserving fail-closed health\n    # and exact runtime-SHA acceptance.\n    for attempt in $(seq 1 360); do
+    # Full production-ledger verification is part of candidate startup.
+    # Gate-1 measured 482 seconds for 2431 blocks on validator-01; allow
+    # a bounded 12-minute rejoin window while preserving fail-closed health
+    # and exact runtime-SHA acceptance.
+    for attempt in $(seq 1 360); do
         installed_runtime="$(
             remote "$target" \
                 "sha256sum /opt/hashburst-hvm-mainnet/hashburst-mainnet | awk '{print \$1}'" \
