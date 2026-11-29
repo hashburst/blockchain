@@ -4,8 +4,7 @@ import (
     "crypto/sha256"
     "encoding/hex"
     "testing"
-    "time"
-)
+    )
 
 func historicalProductionBlockHashForTest(b *Block) string {
     record := string(rune(b.Index)) + b.Timestamp.String() + b.PrevHash +
@@ -34,7 +33,7 @@ func TestAuthenticatedProductionOpenAcceptsHistoricalBlockHashBeforePinnedCheckp
     b := &Block{
         Version: BlockVersionLegacy,
         Index: 1,
-        Timestamp: time.Unix(1700000000, 0).UTC(),
+        Timestamp: genesis.Timestamp.Add(time.Second),
         Transactions: []*Transaction{reward},
         PrevHash: genesis.Hash,
         ProofOfTime: PoH(genesis.ProofOfTime),
