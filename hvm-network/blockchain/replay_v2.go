@@ -81,7 +81,7 @@ func (bc *Blockchain) computeProjectionsFrom(count int, get func(int) (*Block, e
 			!strings.EqualFold(hvm.ReceiptsRoot(result.receipts), b.ReceiptsRoot) ||
 			!strings.EqualFold(result.validatorSet.Root(), b.ValidatorSetRoot) ||
 			!strings.EqualFold(result.validators.Root(), b.ValidatorStateRoot) ||
-			!strings.EqualFold(result.membership.Root(), b.MembershipStateRoot) {
+			!bc.validAuthenticatedHistoricalMembershipCommitment(b, result.membership.Root()) {
 			return nil, nil, nil, nil, nil, nil, fmt.Errorf("block #%d V2 state/receipt/validator commitment mismatch", b.Index)
 		}
 		if bc.v2Config.ConsensusEnabledAt(b.Index) {

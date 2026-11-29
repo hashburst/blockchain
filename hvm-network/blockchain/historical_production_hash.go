@@ -3,6 +3,7 @@ package blockchain
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"strings"
 )
 
 // historicalProductionLegacyBlockHash reproduces the pre-canonical HashBurst
@@ -181,4 +182,21 @@ func (bc *Blockchain) validAuthenticatedHistoricalBlockHash(b *Block) bool {
 		return b.Index <= bc.authenticatedCheckpointHeight &&
 			historicalProductionBlockHash(b) == b.Hash
 	}
+}
+
+
+// validAuthenticatedHistoricalMembershipCommitment permits replay of a
+// production block written before MembershipStateRoot entered the block
+// commitment domain. The exception is reachable only for an exact historical
+// block whose content hash is independently authenticated by the existing-chain
+// compatibility boundary. A non-empty MembershipStateRoot remains strict.
+func (bc *Blockchain) validAuthenticatedHistoricalMembershipCommitment(b *Block, replayedRoot string) bool {
+	if b == nil {
+		return false
+	}
+	if strings.EqualFold(replayedRoot, b.MembershipStateRoot) {
+		return true
+	}
+	return b.MembershipStateRoot == "" &&
+		bc.validAuthenticatedHistoricalBlockHash(b)
 }
