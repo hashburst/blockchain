@@ -53,6 +53,8 @@ type Blockchain struct {
 	receipts         map[string]hvm.Receipt
 	v2Config                   ProtocolV2Config
 	authenticatedGenesisHash   string
+	authenticatedCheckpointHeight int
+	authenticatedCheckpointHash string
 	mempool                    *Mempool
 	storage          *ChainStorage
 	syncer           BlockBroadcaster
@@ -349,6 +351,12 @@ func ValidateBlockAgainst(prev *Block, b *Block, miningReward float64) error {
 }
 
 func ValidateBlockAgainstConfig(prev *Block, b *Block, miningReward float64, cfg ProtocolV2Config) error {
+	return validateBlockAgainstConfigWithHash(prev, b, miningReward, cfg, func(candidate *Block) bool {
+		return candidate != nil && candidate.GenerateHash() == candidate.Hash
+	})
+}
+
+func validateBlockAgainstConfigWithHash(prev *Block, b *Block, miningReward float64, cfg ProtocolV2Config, validHash func(*Block) bool) error {
 	if b == nil {
 		return fmt.Errorf("blocco nil")
 	}
@@ -478,8 +486,8 @@ func ValidateBlockAgainstConfig(prev *Block, b *Block, miningReward float64, cfg
 		}
 	}
 
-	if got := b.GenerateHash(); got != b.Hash {
-		return fmt.Errorf("hash dichiarato %s..., ricalcolato %s...", shortHash(b.Hash), shortHash(got))
+	if validHash == nil || !validHash(b) {
+		return fmt.Errorf("hash dichiarato %s..., ricalcolato %s...", shortHash(b.Hash), shortHash(b.GenerateHash()))
 	}
 	if cfg.ConsensusEnabledAt(b.Index) {
 		if b.ProofOfWork != 0 {
@@ -541,7 +549,12 @@ func (bc *Blockchain) verifyChainFrom(start int) error {
 		if e != nil {
 			return e
 		}
-		if e = ValidateBlockAgainstConfig(prev, b, bc.MiningReward, bc.v2Config); e != nil {
+		if e = validateBlockAgainstConfigWithHash(prev, b, bc.MiningReward, bc.v2Config, func(candidate *Block) bool {
+			if candidate.GenerateHash() == candidate.Hash {
+				return true
+			}
+			return bc.validAuthenticatedHistoricalBlockHash(candidate)
+		}); e != nil {
 			return fmt.Errorf("block %d: %w", i, e)
 		}
 		prev = b

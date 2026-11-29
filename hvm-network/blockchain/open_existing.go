@@ -87,7 +87,7 @@ func openExistingBlockchain(dir string, cfg ProtocolV2Config, genesis string, ch
 	if err != nil {
 		return nil, err
 	}
-	bc := &Blockchain{history: &indexedHistory{reader: reader, head: head}, MiningReward: DefaultMiningReward, storage: storage, state: NewState(), hvmEngine: hvm.NewEngine(nil, cfg.FeePolicy), validators: consensus.NewRegistry(cfg.Validator), voteJournal: vote, bftJournal: bft, receipts: make(map[string]hvm.Receipt), v2Config: cfg, authenticatedGenesisHash: genesis}
+	bc := &Blockchain{history: &indexedHistory{reader: reader, head: head}, MiningReward: DefaultMiningReward, storage: storage, state: NewState(), hvmEngine: hvm.NewEngine(nil, cfg.FeePolicy), validators: consensus.NewRegistry(cfg.Validator), voteJournal: vote, bftJournal: bft, receipts: make(map[string]hvm.Receipt), v2Config: cfg, authenticatedGenesisHash: genesis, authenticatedCheckpointHeight: checkpointHeight, authenticatedCheckpointHash: checkpointHash}
 	bc.checkpointStartup = useCheckpoint && os.Getenv("HVM_FULL_REPLAY") != "1"
 	if bc.checkpointStartup {
 		seed, e := bc.loadRecoveryCheckpoint()
