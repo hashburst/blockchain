@@ -307,6 +307,39 @@ assert "expected_runtime" in rejoin
 print("HB_R8U_2A_R3B4FR1_REJOIN_RUNTIME_REGRESSION_OK")
 
 #
+# R8U Gate 2: production rejoin budget must cover authenticated full-ledger
+# verification measured by Gate 1 (482 seconds for 2431 blocks).
+# The bound remains finite/fail-closed and acceptance still requires both
+# validator_health and the exact expected runtime SHA above.
+#
+rejoin_attempt_match = re.search(
+    r'for attempt in \$\(seq 1 ([0-9]+)\); do',
+    rejoin,
+)
+assert rejoin_attempt_match is not None, (
+    "wait_target_rejoin has no finite retry budget"
+)
+rejoin_attempts = int(rejoin_attempt_match.group(1))
+rejoin_sleep_match = re.search(r'sleep ([0-9]+)', rejoin)
+assert rejoin_sleep_match is not None, (
+    "wait_target_rejoin has no bounded polling interval"
+)
+rejoin_sleep_seconds = int(rejoin_sleep_match.group(1))
+rejoin_budget_seconds = rejoin_attempts * rejoin_sleep_seconds
+assert rejoin_budget_seconds >= 600, (
+    f"rejoin budget {rejoin_budget_seconds}s is below the 600s "
+    "minimum required after the measured 482s full-ledger verification"
+)
+assert rejoin_budget_seconds <= 900, (
+    f"rejoin budget {rejoin_budget_seconds}s exceeds the reviewed 900s "
+    "fail-closed upper bound"
+)
+print(
+    "HB_R8U_GATE2_FULL_LEDGER_REJOIN_BUDGET_REGRESSION_OK "
+    f"budget_seconds={rejoin_budget_seconds}"
+)
+
+#
 # R8U-2A-R3B-4F-R2R:
 # exact forward authority is SIGNED_RUNTIME_SHA, derived from the
 # hashburst-mainnet entry of the verified package SHA256SUMS.
