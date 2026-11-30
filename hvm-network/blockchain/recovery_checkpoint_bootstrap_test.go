@@ -19,7 +19,7 @@ func TestRecoveryCheckpointV3BootstrapStagedInstall(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for i := 0; i < 32; i++ {
+	for i := 0; i < 300; i++ {
 		finalizeEVMFixture(t, s)
 	}
 
@@ -30,20 +30,31 @@ func TestRecoveryCheckpointV3BootstrapStagedInstall(t *testing.T) {
 	before0, err0 := os.ReadFile(slot0)
 	before1, err1 := os.ReadFile(slot1)
 
-	stage, err := n.StageRecoveryCheckpointV3()
+	if _, err := checkpointKey(n.storage.dir, true); err != nil {
+		t.Fatal(err)
+	}
+	boot, err := OpenExistingBlockchainForRecoveryBootstrap(
+		n.storage.dir, n.v2Config, n.Blocks[0].Hash, 6, n.Blocks[6].Hash,
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if stage.Height != n.Height() || stage.Version != checkpointFormat {
+	defer boot.CloseHistory()
+	stagePath := boot.RecoveryCheckpointV3StagePath()
+	stage, err := boot.VerifyStagedRecoveryCheckpointV3(stagePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stage.Height != boot.Height()-evmReadHistoryLimit || stage.Version != checkpointFormat {
 		t.Fatalf("unexpected staged checkpoint: %+v", stage)
 	}
 	if filepath.Dir(stage.Path) != n.storage.dir {
 		t.Fatal("staged checkpoint must remain on the node-local filesystem")
 	}
 
-	if got, err := n.VerifyStagedRecoveryCheckpointV3(stage.Path); err != nil {
+	if got, err := boot.VerifyStagedRecoveryCheckpointV3(stage.Path); err != nil {
 		t.Fatal(err)
-	} else if got.Height != n.Height() || got.Version != checkpointFormat {
+	} else if got.Height != stage.Height || got.Version != checkpointFormat {
 		t.Fatalf("unexpected verified checkpoint: %+v", got)
 	}
 
@@ -57,7 +68,7 @@ func TestRecoveryCheckpointV3BootstrapStagedInstall(t *testing.T) {
 		t.Fatal("slot1 changed before atomic install")
 	}
 
-	installed, err := n.InstallStagedRecoveryCheckpointV3(stage.Path)
+	installed, err := boot.InstallStagedRecoveryCheckpointV3(stage.Path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,15 +79,15 @@ func TestRecoveryCheckpointV3BootstrapStagedInstall(t *testing.T) {
 		t.Fatal("staged checkpoint still present after atomic install")
 	}
 
-	key, err := checkpointKey(n.storage.dir, false)
+	key, err := checkpointKey(boot.storage.dir, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	cp, err := n.readCheckpoint(installed.Slot, key)
+	cp, err := boot.readCheckpoint(installed.Slot, key)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cp.Version != checkpointFormat || cp.Height != n.Height() {
+	if cp.Version != checkpointFormat || cp.Height != stage.Height {
 		t.Fatal("installed slot is not the current v3 checkpoint")
 	}
 }
@@ -91,11 +102,22 @@ func TestRecoveryCheckpointV3BootstrapRejectsTamperedStage(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(n.storage.dir, "runtime.pin"), []byte("r8u-v3-bootstrap-tamper"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	for i := 0; i < 16; i++ {
+	for i := 0; i < 300; i++ {
 		finalizeEVMFixture(t, s)
 	}
 
-	stage, err := n.StageRecoveryCheckpointV3()
+	if _, err := checkpointKey(n.storage.dir, true); err != nil {
+		t.Fatal(err)
+	}
+	boot, err := OpenExistingBlockchainForRecoveryBootstrap(
+		n.storage.dir, n.v2Config, n.Blocks[0].Hash, 6, n.Blocks[6].Hash,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer boot.CloseHistory()
+	stagePath := boot.RecoveryCheckpointV3StagePath()
+	stage, err := boot.VerifyStagedRecoveryCheckpointV3(stagePath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,10 +129,10 @@ func TestRecoveryCheckpointV3BootstrapRejectsTamperedStage(t *testing.T) {
 	if err = os.WriteFile(stage.Path, b, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = n.VerifyStagedRecoveryCheckpointV3(stage.Path); err == nil {
+	if _, err = boot.VerifyStagedRecoveryCheckpointV3(stage.Path); err == nil {
 		t.Fatal("tampered staged checkpoint accepted")
 	}
-	if _, err = n.InstallStagedRecoveryCheckpointV3(stage.Path); err == nil {
+	if _, err = boot.InstallStagedRecoveryCheckpointV3(stage.Path); err == nil {
 		t.Fatal("tampered staged checkpoint installed")
 	}
 }
