@@ -126,7 +126,7 @@ func (bc *Blockchain) readRecoveryCheckpointV3Path(path string, key []byte) (*re
 	if _, err = consensus.RestoreMembershipState(cp.Membership); err != nil {
 		return nil, fmt.Errorf("checkpoint membership state: %w", err)
 	}
-	return cp, nil
+	return &cp, nil
 }
 
 // VerifyStagedRecoveryCheckpointV3 performs the same authentication, binding,
