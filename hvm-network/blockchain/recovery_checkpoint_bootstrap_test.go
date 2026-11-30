@@ -4,12 +4,15 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	execution "hashburst/evm-execution"
 )
 
 // R8U: a legacy v2 recovery cache must never be accepted as v3. Bootstrap
 // always derives a fresh v3 snapshot from independently verified/replayed state.
 func TestRecoveryCheckpointV3BootstrapStagedInstall(t *testing.T) {
 	cfg := phase3CTestConfig()
+	cfg.ChainID = execution.TestnetID
 	cfg.EVM = &EVMConfig{ActivationHeight: 7, GasLimit: 1_000_000, BaseFeeWei: 1}
 	s := setupPhase3DChainsWithConfig(t, cfg)
 	n := s.nodes[0]
@@ -97,6 +100,7 @@ func TestRecoveryCheckpointV3BootstrapStagedInstall(t *testing.T) {
 // Tampering after staging must fail verification and therefore cannot install.
 func TestRecoveryCheckpointV3BootstrapRejectsTamperedStage(t *testing.T) {
 	cfg := phase3CTestConfig()
+	cfg.ChainID = execution.TestnetID
 	cfg.EVM = &EVMConfig{ActivationHeight: 7, GasLimit: 1_000_000, BaseFeeWei: 1}
 	s := setupPhase3DChainsWithConfig(t, cfg)
 	n := s.nodes[0]
