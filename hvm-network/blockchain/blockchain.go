@@ -29,6 +29,7 @@ type Blockchain struct {
 	checkpointClosed    bool
 	checkpointStartup   bool
 	checkpointEnabled   bool
+	checkpointStagePath string
 	checkpointHeight    int
 	checkpointBytes     int64
 	checkpointHashState []byte
