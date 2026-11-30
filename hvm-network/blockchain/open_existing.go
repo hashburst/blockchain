@@ -18,15 +18,22 @@ import (
 // OpenExistingBlockchain never creates genesis or repairs an invalid chain.
 // The caller must exclusively lock the directory for the entire node lifetime.
 func OpenExistingBlockchain(dir string, cfg ProtocolV2Config, genesis string, checkpointHeight int, checkpointHash string) (*Blockchain, error) {
-	return openExistingBlockchain(dir, cfg, genesis, checkpointHeight, checkpointHash, false)
+	return openExistingBlockchain(dir, cfg, genesis, checkpointHeight, checkpointHash, false, false)
 }
 
 // OpenExistingBlockchainWithRecovery permits only authenticated node-local caches.
 // Offline audits and configuration migrations use OpenExistingBlockchain instead.
 func OpenExistingBlockchainWithRecovery(dir string, cfg ProtocolV2Config, genesis string, checkpointHeight int, checkpointHash string) (*Blockchain, error) {
-	return openExistingBlockchain(dir, cfg, genesis, checkpointHeight, checkpointHash, true)
+	return openExistingBlockchain(dir, cfg, genesis, checkpointHeight, checkpointHash, true, false)
 }
-func openExistingBlockchain(dir string, cfg ProtocolV2Config, genesis string, checkpointHeight int, checkpointHash string, useCheckpoint bool) (*Blockchain, error) {
+
+// OpenExistingBlockchainForRecoveryBootstrap performs independent full
+// verification/replay and stages a fresh current-format recovery checkpoint.
+// It never restores an existing recovery cache and never replaces a live slot.
+func OpenExistingBlockchainForRecoveryBootstrap(dir string, cfg ProtocolV2Config, genesis string, checkpointHeight int, checkpointHash string) (*Blockchain, error) {
+	return openExistingBlockchain(dir, cfg, genesis, checkpointHeight, checkpointHash, false, true)
+}
+func openExistingBlockchain(dir string, cfg ProtocolV2Config, genesis string, checkpointHeight int, checkpointHash string, useCheckpoint bool, bootstrapCheckpoint bool) (*Blockchain, error) {
 	started := time.Now()
 	cfg = cfg.detached()
 	if err := cfg.Validate(); err != nil {
@@ -88,8 +95,16 @@ func openExistingBlockchain(dir string, cfg ProtocolV2Config, genesis string, ch
 		return nil, err
 	}
 	bc := &Blockchain{history: &indexedHistory{reader: reader, head: head}, MiningReward: DefaultMiningReward, storage: storage, state: NewState(), hvmEngine: hvm.NewEngine(nil, cfg.FeePolicy), validators: consensus.NewRegistry(cfg.Validator), voteJournal: vote, bftJournal: bft, receipts: make(map[string]hvm.Receipt), v2Config: cfg, authenticatedGenesisHash: genesis, authenticatedCheckpointHeight: checkpointHeight, authenticatedCheckpointHash: checkpointHash}
-	bc.checkpointStartup = useCheckpoint && os.Getenv("HVM_FULL_REPLAY") != "1"
-	if bc.checkpointStartup {
+	bc.checkpointStartup = (useCheckpoint || bootstrapCheckpoint) && os.Getenv("HVM_FULL_REPLAY") != "1"
+	if bootstrapCheckpoint {
+		bc.checkpointStagePath = filepath.Join(dir, ".recovery-checkpoint-v3.staged")
+		if _, e := os.Lstat(bc.checkpointStagePath); e == nil {
+			return nil, fmt.Errorf("staged recovery checkpoint already exists")
+		} else if !os.IsNotExist(e) {
+			return nil, e
+		}
+	}
+	if useCheckpoint && bc.checkpointStartup {
 		seed, e := bc.loadRecoveryCheckpoint()
 		if e == nil {
 			bc.startupSeed = seed
