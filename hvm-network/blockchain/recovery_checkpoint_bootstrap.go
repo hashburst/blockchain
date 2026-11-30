@@ -2,8 +2,12 @@ package blockchain
 
 import (
 	"bytes"
+	"compress/gzip"
+	"crypto/hmac"
+	"crypto/sha256"
 	"encoding/gob"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -139,8 +143,28 @@ func (bc *Blockchain) readRecoveryCheckpointV3Path(path string, key []byte) (*re
 	if err != nil {
 		return nil, err
 	}
-	cp, err := decodeAuthenticatedRecoveryCheckpoint(data, key)
+	mac := hmac.New(sha256.New, key)
+	mac.Write(data[32:])
+	if !hmac.Equal(data[:32], mac.Sum(nil)) {
+		return nil, fmt.Errorf("checkpoint authentication failed")
+	}
+	zr, err := gzip.NewReader(bytes.NewReader(data[32:]))
 	if err != nil {
+		return nil, err
+	}
+	raw, err := io.ReadAll(io.LimitReader(zr, checkpointMaxBytes+1))
+	closeErr := zr.Close()
+	if err != nil {
+		return nil, err
+	}
+	if closeErr != nil {
+		return nil, closeErr
+	}
+	if len(raw) > checkpointMaxBytes {
+		return nil, fmt.Errorf("checkpoint expansion exceeds budget")
+	}
+	var cp recoveryCheckpoint
+	if err = gob.NewDecoder(bytes.NewReader(raw)).Decode(&cp); err != nil {
 		return nil, err
 	}
 	if cp.Version != checkpointFormat || cp.Config != bc.recoveryConfigHash() ||
