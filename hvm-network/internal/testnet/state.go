@@ -42,13 +42,19 @@ func privateFile(path string) ([]byte, error) {
 	}
 	return os.ReadFile(path)
 }
-func Prepare(c Config, provision bool) (*State, error) { return prepare(c, provision, false) }
+func Prepare(c Config, provision bool) (*State, error) { return prepare(c, provision, false, false) }
 
 // PrepareRuntime enables local recovery caches only in the long-running service.
 // Administrative checks and migrations retain independent full replay.
-func PrepareRuntime(c Config) (*State, error) { return prepare(c, false, true) }
+func PrepareRuntime(c Config) (*State, error) { return prepare(c, false, true, false) }
 
-func prepare(c Config, provision bool, recovery bool) (out *State, err error) {
+// PrepareRecoveryCheckpointBootstrap performs independent full verification and
+// replay while staging a fresh current-format node-local recovery checkpoint.
+func PrepareRecoveryCheckpointBootstrap(c Config) (*State, error) {
+	return prepare(c, false, false, true)
+}
+
+func prepare(c Config, provision bool, recovery bool, checkpointBootstrap bool) (out *State, err error) {
 	if e := c.Validate(); e != nil {
 		return nil, e
 	}
@@ -126,7 +132,9 @@ func prepare(c Config, provision bool, recovery bool) (out *State, err error) {
 		}
 	}
 	log.Printf("HVM_OPEN_STATE_BEGIN node=%s", c.NodeID)
-	if recovery {
+	if checkpointBootstrap {
+		s.Chain, e = blockchain.OpenExistingBlockchainForRecoveryBootstrap(real, c.Protocol, c.GenesisHash, c.CheckpointHeight, c.CheckpointHash)
+	} else if recovery {
 		s.Chain, e = blockchain.OpenExistingBlockchainWithRecovery(real, c.Protocol, c.GenesisHash, c.CheckpointHeight, c.CheckpointHash)
 	} else {
 		s.Chain, e = blockchain.OpenExistingBlockchain(real, c.Protocol, c.GenesisHash, c.CheckpointHeight, c.CheckpointHash)
