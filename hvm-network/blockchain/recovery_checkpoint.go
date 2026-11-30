@@ -423,7 +423,11 @@ func (bc *Blockchain) saveRecoveryCheckpoint(height int, st *State, engine *hvm.
 	if err != nil {
 		return err
 	}
-	job := recoveryWrite{height: height, raw: plain.Bytes(), key: key, dir: bc.storage.dir, path: bc.checkpointPath((height / checkpointInterval) % 2)}
+	checkpointPath := bc.checkpointPath((height / checkpointInterval) % 2)
+	if bc.checkpointStagePath != "" {
+		checkpointPath = bc.checkpointStagePath
+	}
+	job := recoveryWrite{height: height, raw: plain.Bytes(), key: key, dir: bc.storage.dir, path: checkpointPath}
 	if bc.checkpointAsync {
 		if bc.checkpointJobs == nil {
 			bc.checkpointJobs = make(chan recoveryWrite, 1)
