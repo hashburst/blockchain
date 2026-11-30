@@ -10,6 +10,7 @@ import (
 // always derives a fresh v3 snapshot from independently verified/replayed state.
 func TestRecoveryCheckpointV3BootstrapStagedInstall(t *testing.T) {
 	cfg := phase3CTestConfig()
+	cfg.EVM = &EVMConfig{ActivationHeight: 7, GasLimit: 1_000_000, BaseFeeWei: 1}
 	s := setupPhase3DChainsWithConfig(t, cfg)
 	n := s.nodes[0]
 	n.storage.durable = true
@@ -96,6 +97,7 @@ func TestRecoveryCheckpointV3BootstrapStagedInstall(t *testing.T) {
 // Tampering after staging must fail verification and therefore cannot install.
 func TestRecoveryCheckpointV3BootstrapRejectsTamperedStage(t *testing.T) {
 	cfg := phase3CTestConfig()
+	cfg.EVM = &EVMConfig{ActivationHeight: 7, GasLimit: 1_000_000, BaseFeeWei: 1}
 	s := setupPhase3DChainsWithConfig(t, cfg)
 	n := s.nodes[0]
 	n.storage.durable = true
