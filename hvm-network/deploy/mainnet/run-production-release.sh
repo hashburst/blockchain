@@ -42,6 +42,7 @@ LOG="${HASHBURST_RELEASE_LOG:-$REPO/mainnet-production-release.log}"
 
 RELEASE_MODE="${HASHBURST_RELEASE_MODE:-canary}"
 RECOVERY_TARGET="${HASHBURST_RECOVERY_TARGET:-}"
+ROLLING_TARGET="${HASHBURST_ROLLING_TARGET:-}"
 
 SSH=(
     ssh
@@ -899,6 +900,16 @@ case "$RELEASE_MODE" in
     canary)
         test -z "$RECOVERY_TARGET" ||
             fail "HASHBURST_RECOVERY_TARGET is invalid in canary mode"
+        test -z "$ROLLING_TARGET" ||
+            fail "HASHBURST_ROLLING_TARGET is invalid in canary mode"
+        ;;
+    rolling)
+        test -z "$RECOVERY_TARGET" ||
+            fail "HASHBURST_RECOVERY_TARGET is invalid in rolling mode"
+        case "$ROLLING_TARGET" in
+            77.90.188.154|77.90.188.155|77.90.188.157) ;;
+            *) fail "rolling target must be .154, .155 or .157" ;;
+        esac
         ;;
     *)
         fail "invalid HASHBURST_RELEASE_MODE"
@@ -920,22 +931,72 @@ verify_testnet_sentinel
 preflight_all_rollback_bundles
 log "HVM_R8U_ROLLBACK_PREFLIGHT_GATE_PASSED"
 
-CANARY_TARGET=77.90.188.153
-bundle="$(find_rollback_bundle "$CANARY_TARGET")"
+if test "$RELEASE_MODE" = canary; then
+    TARGET=77.90.188.153
+    ACCEPTED_COUNT=1
+    REMAINING=77.90.188.154,77.90.188.155,77.90.188.157
+else
+    TARGET="$ROLLING_TARGET"
+
+    case "$TARGET" in
+        77.90.188.154)
+            REQUIRED_PROMOTED=(77.90.188.153)
+            ACCEPTED_COUNT=2
+            REMAINING=77.90.188.155,77.90.188.157
+            ;;
+        77.90.188.155)
+            REQUIRED_PROMOTED=(77.90.188.153 77.90.188.154)
+            ACCEPTED_COUNT=3
+            REMAINING=77.90.188.157
+            ;;
+        77.90.188.157)
+            REQUIRED_PROMOTED=(77.90.188.153 77.90.188.154 77.90.188.155)
+            ACCEPTED_COUNT=4
+            REMAINING=none
+            ;;
+    esac
+
+    for promoted in "${REQUIRED_PROMOTED[@]}"; do
+        promoted_sha="$(
+            remote "$promoted"                 "sha256sum /opt/hashburst-hvm-mainnet/hashburst-mainnet | awk '{print \\$1}'"
+        )"
+
+        test "$promoted_sha" = "$SIGNED_RUNTIME_SHA" ||
+            fail "required predecessor is not on signed runtime: $promoted"
+
+        validator_health "$promoted" 0 >/dev/null ||
+            fail "required predecessor is not healthy: $promoted"
+
+        log "HVM_R8U_PREDECESSOR_ACCEPTANCE_OK target=$TARGET predecessor=$promoted runtime_sha256=$promoted_sha"
+    done
+
+    target_sha="$(
+        remote "$TARGET"             "sha256sum /opt/hashburst-hvm-mainnet/hashburst-mainnet | awk '{print \\$1}'"
+    )"
+
+    test "$target_sha" = "$EXPECTED_OLD_RUNTIME" ||
+        fail "rolling target is not on expected pre-upgrade runtime: $TARGET"
+
+    log "HVM_R8U_ROLLING_TARGET_AUTHORIZED target=$TARGET accepted_before=$((ACCEPTED_COUNT - 1))"
+fi
+
+bundle="$(find_rollback_bundle "$TARGET")"
 
 test -n "$bundle" ||
-    fail "cannot bind rollback image for $CANARY_TARGET"
+    fail "cannot bind rollback image for $TARGET"
 
-upgrade_validator "$CANARY_TARGET" "$bundle"
+upgrade_validator "$TARGET" "$bundle"
 
-#
-# Canary acceptance is complete only after upgrade_validator() has already
-# proved survivor liveness, target rejoin, federation 4/4 and testnet
-# preservation. Stop here deliberately: .154/.155/.157 remain untouched.
-#
-log "HVM_R8U_SIGNED_RUNTIME_1OF4_OK target=$CANARY_TARGET sha256=$SIGNED_RUNTIME_SHA"
-log "HVM_R8U_CANARY_MANDATORY_STOP_OK remaining=77.90.188.154,77.90.188.155,77.90.188.157"
+log "HVM_R8U_SIGNED_RUNTIME_${ACCEPTED_COUNT}OF4_OK target=$TARGET sha256=$SIGNED_RUNTIME_SHA"
 
-echo "============================================================"
-echo "HVM_R8U_CANARY_1OF4_COMPLETE"
-echo "============================================================"
+if test "$RELEASE_MODE" = canary; then
+    log "HVM_R8U_CANARY_MANDATORY_STOP_OK remaining=$REMAINING"
+    echo "============================================================"
+    echo "HVM_R8U_CANARY_1OF4_COMPLETE"
+    echo "============================================================"
+else
+    log "HVM_R8U_ROLLING_MANDATORY_STOP_OK target=$TARGET remaining=$REMAINING"
+    echo "============================================================"
+    echo "HVM_R8U_ROLLING_${ACCEPTED_COUNT}OF4_COMPLETE target=$TARGET"
+    echo "============================================================"
+fi
