@@ -958,7 +958,7 @@ else
 
     for promoted in "${REQUIRED_PROMOTED[@]}"; do
         promoted_sha="$(
-            remote "$promoted"                 "sha256sum /opt/hashburst-hvm-mainnet/hashburst-mainnet | awk '{print \\$1}'"
+            remote "$promoted"                 "sha256sum /opt/hashburst-hvm-mainnet/hashburst-mainnet | awk '{print \$1}'"
         )"
 
         test "$promoted_sha" = "$SIGNED_RUNTIME_SHA" ||
@@ -971,7 +971,7 @@ else
     done
 
     target_sha="$(
-        remote "$TARGET"             "sha256sum /opt/hashburst-hvm-mainnet/hashburst-mainnet | awk '{print \\$1}'"
+        remote "$TARGET"             "sha256sum /opt/hashburst-hvm-mainnet/hashburst-mainnet | awk '{print \$1}'"
     )"
 
     test "$target_sha" = "$EXPECTED_OLD_RUNTIME" ||
