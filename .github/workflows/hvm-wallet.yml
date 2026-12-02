@@ -11,11 +11,10 @@ permissions:
   contents: read
 jobs:
   test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-14]
-    runs-on: ${{ matrix.os }}
+    # Blocking executable tests run on the reliably allocated hosted runner.
+    # Darwin portability remains blocking below through candidate builds for
+    # both darwin-amd64 and darwin-arm64.
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
