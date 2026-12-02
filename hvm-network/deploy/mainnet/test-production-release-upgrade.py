@@ -774,3 +774,29 @@ assert 'copy "$runtime" "$host:$remote_tmp"' not in rb
 assert rb.index('systemctl stop') < rb.index('copy "$runtime" "$host" "$remote_tmp"')
 
 print("HVM_A3_R5_ROLLBACK_ONLY_153_BOUNDARY_REGRESSION_OK")
+
+
+# R8U .154 / authenticated v3 checkpoint handoff.
+# A signed-runtime upgrade must migrate the node-local recovery cache before
+# the bounded runtime rejoin timer begins. Bootstrap/install run while the
+# target is already stopped and remain rollback protected.
+forward_start = g.index("upgrade_validator() {")
+forward_end = g.index("\n}", forward_start) + 2
+forward = g[forward_start:forward_end]
+
+bootstrap = '--checkpoint-bootstrap'
+install = '--checkpoint-install'
+start = "systemctl start '$VSERVICE'"
+rejoin = 'wait_target_rejoin "$target" "$SIGNED_RUNTIME_SHA"'
+
+assert bootstrap in forward, "rolling upgrade does not stage a current v3 checkpoint"
+assert install in forward, "rolling upgrade does not install the staged v3 checkpoint"
+assert forward.index(bootstrap) < forward.index(install) < forward.index(start) < forward.index(rejoin), (
+    "checkpoint handoff must complete before candidate start and bounded rejoin"
+)
+assert forward.count('rollback_target "$target" "$rollback_bundle"') >= 4, (
+    "checkpoint bootstrap/install failures are not rollback protected"
+)
+assert "HVM_R8U_CHECKPOINT_V3_HANDOFF_OK" in forward
+
+print("HVM_R8U_154_V3_CHECKPOINT_HANDOFF_REGRESSION_OK")
