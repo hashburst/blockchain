@@ -755,9 +755,37 @@ upgrade_validator() {
              /root/hashburst-mainnet.r8u.new \
              /opt/hashburst-hvm-mainnet/hashburst-mainnet;
          rm -f /root/hashburst-mainnet.r8u.new;
-         test \"\$(sha256sum /opt/hashburst-hvm-mainnet/hashburst-mainnet | awk '{print \$1}')\" = '$SIGNED_RUNTIME_SHA';
-         systemctl start '$VSERVICE'"; then
+         test \"\$(sha256sum /opt/hashburst-hvm-mainnet/hashburst-mainnet | awk '{print \$1}')\" = '$SIGNED_RUNTIME_SHA'"; then
 
+        rollback_target "$target" "$rollback_bundle"
+        fail "candidate runtime install failed; target restored: $target"
+    fi
+
+    # Migrate the node-local authenticated recovery cache to the current
+    # checkpoint format while the target is deliberately out of service.
+    # Both administrative commands independently verify the canonical chain;
+    # the bounded rejoin timer starts only after the handoff is installed.
+    if ! remote "$target" \
+        "/opt/hashburst-hvm-mainnet/hashburst-mainnet \
+             --config /etc/hashburst-hvm-mainnet/node.json \
+             --checkpoint-bootstrap"; then
+
+        rollback_target "$target" "$rollback_bundle"
+        fail "candidate checkpoint bootstrap failed; target restored: $target"
+    fi
+
+    if ! remote "$target" \
+        "/opt/hashburst-hvm-mainnet/hashburst-mainnet \
+             --config /etc/hashburst-hvm-mainnet/node.json \
+             --checkpoint-install"; then
+
+        rollback_target "$target" "$rollback_bundle"
+        fail "candidate checkpoint install failed; target restored: $target"
+    fi
+
+    log "HVM_R8U_CHECKPOINT_V3_HANDOFF_OK target=$target runtime_sha256=$SIGNED_RUNTIME_SHA"
+
+    if ! remote "$target" "systemctl start '$VSERVICE'"; then
         rollback_target "$target" "$rollback_bundle"
         fail "candidate runtime start failed; target restored: $target"
     fi
