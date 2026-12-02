@@ -168,7 +168,7 @@ print("HB_R8U_2A_R3_SIGNED_ROLLING_RELEASE_REGRESSION_OK")
 #
 trust_call = g.index('bash "$TRUST_VERIFY"')
 release_call = g.index('bash "$RELEASE_VERIFY"')
-rolling_call = g.index('upgrade_validator "$CANARY_TARGET" "$bundle"')
+rolling_call = g.index('upgrade_validator "$TARGET" "$bundle"')
 
 assert trust_call < rolling_call, (
     "production trust verifier is not CALLED before rolling mutation"
@@ -401,7 +401,7 @@ for required in (
 
 preflight_call = g.index("preflight_all_rollback_bundles")
 rolling_call = g.index(
-    'upgrade_validator "$CANARY_TARGET" "$bundle"'
+    'upgrade_validator "$TARGET" "$bundle"'
 )
 
 assert preflight_call < rolling_call, (
@@ -711,21 +711,26 @@ print(
 # R8U-C / deliberate production canary 1-of-4 boundary.
 # The production-release phase is authorized to mutate only validator-01.
 # Advancing to .154/.155/.157 requires a separate reviewed gate.
-assert 'CANARY_TARGET=77.90.188.153' in g
-assert 'upgrade_validator "$CANARY_TARGET" "$bundle"' in g
-assert 'HVM_R8U_SIGNED_RUNTIME_1OF4_OK' in g
+assert 'if test "$RELEASE_MODE" = canary; then' in g
+assert 'TARGET=77.90.188.153' in g
+assert 'TARGET="$ROLLING_TARGET"' in g
+assert 'upgrade_validator "$TARGET" "$bundle"' in g
+assert 'ACCEPTED_COUNT=1' in g
+assert 'ACCEPTED_COUNT=2' in g
+assert 'ACCEPTED_COUNT=3' in g
+assert 'ACCEPTED_COUNT=4' in g
+assert 'HVM_R8U_SIGNED_RUNTIME_${ACCEPTED_COUNT}OF4_OK' in g
 assert 'HVM_R8U_CANARY_MANDATORY_STOP_OK' in g
 assert 'HVM_R8U_CANARY_1OF4_COMPLETE' in g
+assert 'HVM_R8U_ROLLING_MANDATORY_STOP_OK' in g
+assert 'HVM_R8U_ROLLING_${ACCEPTED_COUNT}OF4_COMPLETE' in g
 assert 'for target in "${VALIDATORS[@]}"; do' not in g, (
     "production-release must not automatically roll all four validators"
-)
-assert 'HVM_R8U_SIGNED_RUNTIME_4OF4_OK' not in g, (
-    "canary phase must not claim four-of-four signed-runtime acceptance"
 )
 assert 'die "invalid HASHBURST_ORCHESTRATOR_COMMIT"' not in g
 assert 'fail "invalid HASHBURST_ORCHESTRATOR_COMMIT"' in g
 
-canary_call = g.index('upgrade_validator "$CANARY_TARGET" "$bundle"')
+canary_call = g.index('upgrade_validator "$TARGET" "$bundle"')
 canary_stop = g.index('HVM_R8U_CANARY_MANDATORY_STOP_OK')
 assert canary_call < canary_stop
 
