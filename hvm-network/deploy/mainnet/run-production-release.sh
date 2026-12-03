@@ -766,7 +766,8 @@ upgrade_validator() {
     # Both administrative commands independently verify the canonical chain;
     # the bounded rejoin timer starts only after the handoff is installed.
     if ! remote "$target" \
-        "/opt/hashburst-hvm-mainnet/hashburst-mainnet \
+        "runuser -u hashburst-hvm-mainnet -- \
+             /opt/hashburst-hvm-mainnet/hashburst-mainnet \
              --config /etc/hashburst-hvm-mainnet/node.json \
              --checkpoint-bootstrap"; then
 
@@ -775,7 +776,8 @@ upgrade_validator() {
     fi
 
     if ! remote "$target" \
-        "/opt/hashburst-hvm-mainnet/hashburst-mainnet \
+        "runuser -u hashburst-hvm-mainnet -- \
+             /opt/hashburst-hvm-mainnet/hashburst-mainnet \
              --config /etc/hashburst-hvm-mainnet/node.json \
              --checkpoint-install"; then
 

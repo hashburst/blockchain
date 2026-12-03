@@ -800,3 +800,27 @@ assert forward.count('rollback_target "$target" "$rollback_bundle"') >= 4, (
 assert "HVM_R8U_CHECKPOINT_V3_HANDOFF_OK" in forward
 
 print("HVM_R8U_154_V3_CHECKPOINT_HANDOFF_REGRESSION_OK")
+
+
+#
+# R8U V3 normal-reopen ownership boundary.
+#
+# Production SSH executes as root, but the persistent validator service runs as
+# hashburst-hvm-mainnet. Bootstrap/install must therefore execute as the service
+# user so node-local 0600 checkpoint artifacts remain readable on normal reopen.
+#
+forward_start = g.index("upgrade_validator() {")
+forward_end = g.index("\n}", forward_start) + 2
+forward = g[forward_start:forward_end]
+
+service_user_prefix = "runuser -u hashburst-hvm-mainnet --"
+assert forward.count(service_user_prefix) == 2, (
+    "checkpoint bootstrap/install must both execute as hashburst-hvm-mainnet"
+)
+
+bootstrap_pos = forward.index("--checkpoint-bootstrap")
+install_pos = forward.index("--checkpoint-install")
+assert forward.rfind(service_user_prefix, 0, bootstrap_pos) >= 0
+assert forward.rfind(service_user_prefix, 0, install_pos) >= 0
+
+print("HVM_R8U_V3_CHECKPOINT_SERVICE_USER_BOUNDARY_OK")
