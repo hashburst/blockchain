@@ -296,13 +296,23 @@ verify_survivor_finality() {
         current_heights=()
         current_rounds=()
         reactor_advanced=1
+        sample_valid=1
 
         for index in "${!survivors[@]}"; do
             ip="${survivors[$index]}"
 
-            validator_health "$ip" 0
+            if ! validator_health "$ip" 0; then
+                sample_valid=0
+                log "HVM_R8U_SURVIVOR_SAMPLE_RETRY target=$target attempt=$attempt host=$ip reason=health"
+                break
+            fi
 
-            state="$(consensus_state "$ip")"
+            if ! state="$(consensus_state "$ip")"; then
+                sample_valid=0
+                log "HVM_R8U_SURVIVOR_SAMPLE_RETRY target=$target attempt=$attempt host=$ip reason=consensus-state"
+                break
+            fi
+
             read -r finalized reactor_height reactor_round <<<"$state"
 
             current_heights+=("$reactor_height")
@@ -310,10 +320,16 @@ verify_survivor_finality() {
 
             if (( index == 0 )); then
                 after="$finalized"
-            else
-                test "$finalized" = "$after" || return 1
+            elif test "$finalized" != "$after"; then
+                sample_valid=0
+                log "HVM_R8U_SURVIVOR_SAMPLE_RETRY target=$target attempt=$attempt host=$ip reason=finalized-height-skew"
+                break
             fi
         done
+
+        if (( sample_valid != 1 )); then
+            continue
+        fi
 
         #
         # A newly finalized block is the strongest liveness proof.
