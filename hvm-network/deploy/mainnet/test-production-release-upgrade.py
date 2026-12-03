@@ -13,6 +13,34 @@ subprocess.run(
 print("HB_R8U_PRODUCTION_ORCHESTRATOR_BASH_SYNTAX_OK")
 
 #
+# R8U survivor sampling contract.
+#
+# The bounded 30x2s liveness window must tolerate a transient invalid
+# health/consensus sample after one validator is deliberately stopped.
+# A bad sample is never accepted as liveness; it is retried inside the
+# existing bounded window.
+#
+survivor_start = g.index("verify_survivor_finality()")
+survivor_end = g.index("\n}\n", survivor_start)
+survivor = g[survivor_start:survivor_end]
+
+assert "HVM_R8U_SURVIVOR_SAMPLE_RETRY" in survivor, (
+    "survivor gate still aborts on a transient sample instead of retrying"
+)
+assert "if ! state=" in survivor, (
+    "consensus-state sampling is not retry-safe"
+)
+assert "sample_valid=0" in survivor, (
+    "survivor gate lacks explicit invalid-sample state"
+)
+assert "continue" in survivor, (
+    "invalid survivor sample is not retried within bounded window"
+)
+
+print("HVM_R8U_SURVIVOR_SAMPLE_RETRY_CONTRACT_OK")
+
+
+#
 # G5 production package / trust boundary.
 #
 required = {
