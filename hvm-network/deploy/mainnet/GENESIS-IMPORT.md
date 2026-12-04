@@ -92,3 +92,23 @@ without the approved import. This gate is not replaced by editing a JSON flag.
 The existing managed-fleet freeze report remains the starting evidence; no
 legacy reinstall or repeat rollout is required. Final release and website
 publication remain pending the production acceptance above.
+
+---
+
+## Production status update — 2026-12-04
+
+The economic-genesis implementation described above is part of the production
+codebase. The subsequent R8U rollout and Final Production Acceptance have now
+completed for HashBurst HVM Mainnet.
+
+For the authoritative accepted production state, see
+`FINAL-PRODUCTION-ACCEPTANCE.md`.
+
+Sections above that describe production activation, final runtime acceptance,
+or website publication as still pending record the requirements at the time
+this document was originally prepared; those operational requirements have
+since been completed by R8U.
+
+This status update does not convert the implementation/build evidence in this
+document into proof that a particular legacy production import was executed.
+Any such claim requires its own production evidence.

@@ -30,3 +30,24 @@ mainnet validator is configured or running.
 No production identity or missing policy value has been generated from a
 placeholder. Publication of the final release and live website activation claims
 remains pending these inputs and runtime acceptance.
+
+---
+
+## Production acceptance update — 2026-12-04
+
+The R8U production rollout and Final Production Acceptance are complete.
+
+The accepted production state is recorded in
+`FINAL-PRODUCTION-ACCEPTANCE.md`.
+
+Mainnet chain ID `4735489` is active with the signed production runtime
+accepted across the 4-validator federation. The separate testnet chain ID
+`4735490` remains operational.
+
+Earlier statements in this document that describe final runtime acceptance,
+website publication, or production activation as pending are historical
+pre-acceptance requirements and are superseded by the final acceptance record.
+
+This update does not independently assert execution of a legacy production
+import. Legacy-import claims remain limited to the evidence specifically
+documented for that transition.
