@@ -37,9 +37,25 @@ The HashBurst framework combines several components:
 * Reinforcement Learning based mining optimization
 * Automated miner deployment and release management
 
-## HVM Network: status and chain IDs
+## HVM Network: current public status and chain IDs
 
-Status recorded on 2026-10-05; this is an acceptance summary, not a live monitor.
+The current canonical public network profiles are:
+
+| Network | Chain ID | EVM Chain ID | Current public status |
+| --- | ---: | --- | --- |
+| HVM mainnet | 4735489 | `0x484201` | Production network active |
+| HVM testnet | 4735490 | `0x484202` | Public test network |
+| Legacy | 1337 | — | Historical/legacy only; not the current HVM mainnet |
+
+For current operator-facing documentation, use the official documentation published
+with the [HashBurst Node Installer](https://github.com/hashburst/node-installer/tree/main/docs/operations).
+The current stable Node Installer release is **v2.2.0**.
+
+### Historical acceptance snapshot — 2026-10-05
+
+The table below is retained as historical evidence of the pre-activation state.
+It is **not** a live network-status statement and must not be used to configure
+current HVM clients.
 
 | Network | Chain ID | Verified status |
 | --- | --- | --- |
@@ -223,7 +239,7 @@ https://github.com/hashburst/node-installer
 The current stable deployment line is:
 
 ```text
-v2.1.2
+v2.2.0
 ```
 
 The installer includes the current service definitions, node binaries, HB-Files components, IPFS integration, storage aggregation and release validation tests.
@@ -287,7 +303,9 @@ Stable releases:
 
 https://github.com/hashburst/node-installer/releases
 
-## Mainnet activation inputs
+## Historical mainnet activation inputs
+
+The following material records the pre-activation process and is retained for historical traceability. It does not override the current public HVM Mainnet profile above.
 
 [Production activation inputs](hvm-network/deploy/mainnet/ACTIVATION-INPUTS.md)
 records the public identity and protocol data still required for the validator
