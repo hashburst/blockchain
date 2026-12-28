@@ -401,7 +401,7 @@ export STORAGE_DIR=/tmp/hashburst-test
 | Repository                                                                                                  | Description                        |
 |-------------------------------------------------------------------------------------------------------------|------------------------------------|
 | [hashburst/blockchain-hvm-framework](https://github.com/hashburst/blockchain-hvm-framework)                 | HBT-20 / HBT-721 smart contract VM |
-| [hashburst/node-installer](https://github.com/hashburst/node-installer)                                     | Node installer for Ubuntu 24.04    |
+| [Node Installer v2.2.2](https://github.com/hashburst/node-installer/releases/tag/v2.2.2) | Signed private bootstrap for Linux x86_64 |
 | [hashburst/HashBurst-Blockchain-WebApp-Core](https://github.com/hashburst/HashBurst-Blockchain-WebApp-Core) | Web application and block explorer |
 | [hashburst/HPC-Cryptominer-Open-Source](https://github.com/hashburst/HPC-Cryptominer-Open-Source)           | HPC miner for HashBurst network    |
 

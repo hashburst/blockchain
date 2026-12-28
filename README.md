@@ -8,17 +8,9 @@ The project includes blockchain data management, node integration, wallet and le
 
 ## Official Node Installer
 
-Production deployment of HashBurst blockchain and sovereign storage nodes is handled by the official HashBurst Node Installer:
+The [HashBurst Node Installer](https://github.com/hashburst/node-installer) is versioned independently of HVM Network. The signed [Node Installer v2.2.2](https://github.com/hashburst/node-installer/releases/tag/v2.2.2) provides a private bootstrap for isolated field testing. It does not certify HVM mainnet finality or live TEP federation.
 
-[HashBurst Node Installer](https://github.com/hashburst/node-installer)
-
-Installer releases are versioned independently from HVM Network; consult the release list below.
-
-Release packages and release notes:
-
-[HashBurst Node Installer Releases](https://github.com/hashburst/node-installer/releases)
-
-The installer provides deployment support for HashBurst blockchain nodes, HB-Files sovereign storage, private IPFS integration, storage aggregation and the current HashBurst node service architecture.
+[All installer releases](https://github.com/hashburst/node-installer/releases) · [English](https://github.com/hashburst/node-installer/blob/v2.2.2/docs/operations/INSTALLER-v2.2.2-EN.md) · [Italiano](https://github.com/hashburst/node-installer/blob/v2.2.2/docs/operations/INSTALLER-v2.2.2-IT.md)
 
 ## Architecture
 
@@ -49,7 +41,6 @@ The current canonical public network profiles are:
 
 For current operator-facing documentation, use the official documentation published
 with the [HashBurst Node Installer](https://github.com/hashburst/node-installer/tree/main/docs/operations).
-The current stable Node Installer release is **v2.2.0**.
 
 ### Historical acceptance snapshot — 2026-10-05
 
@@ -232,17 +223,9 @@ This functionality supports repeatable miner deployment across HashBurst nodes.
 
 ## Node Deployment
 
-For production HashBurst node deployment, use the official installer rather than manually reconstructing services from individual repository examples:
+For an isolated field test, download all 11 assets from [Node Installer v2.2.2](https://github.com/hashburst/node-installer/releases/tag/v2.2.2). Check the source commit, signing key, both Ed25519 signatures and archive digests before extraction. Follow section 3 of the installation guide ([English](https://github.com/hashburst/node-installer/blob/v2.2.2/docs/operations/INSTALLER-v2.2.2-EN.md) · [Italiano](https://github.com/hashburst/node-installer/blob/v2.2.2/docs/operations/INSTALLER-v2.2.2-IT.md)).
 
-https://github.com/hashburst/node-installer
-
-The current stable deployment line is:
-
-```text
-v2.2.0
-```
-
-The installer includes the current service definitions, node binaries, HB-Files components, IPFS integration, storage aggregation and release validation tests.
+Production deployment requires separate authorization and node-specific configuration. The installer repository maintains the service definitions and lifecycle procedures.
 
 ## Network Ports
 
