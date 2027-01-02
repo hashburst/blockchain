@@ -1,5 +1,12 @@
 # HashBurst Blockchain
 
+## Release references
+
+[Blockchain v1.0.1-mainnet](https://github.com/hashburst/blockchain/releases/tag/v1.0.1-mainnet) · [Node Installer v2.2.3](https://github.com/hashburst/node-installer/releases/tag/v2.2.3) · [Installation and verification](https://github.com/hashburst/node-installer/blob/v2.2.3/docs/operations/INSTALLER-v2.2.3-PRODUCTIVE.md)
+
+Installer and chain releases have separate version histories. Installer v2.2.3 starts the HVM observer and Web3 after explicit activation. Mining stays off. Earlier v2.2.2 instructions apply only to isolated field tests.
+
+
 Public Distributed HashBurst Blockchain.
 
 HashBurst is a distributed blockchain framework based on Proof of History (PoH), with implementations and integration components written in C++, Python, PHP, Go and Bash.
